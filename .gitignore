@@ -1,0 +1,12 @@
+# Étiquettes Windows
+*:Zone.Identifier
+
+# Mots de passe et réglages secrets
+.env
+
+# Environnement Python
+.venv/
+__pycache__/
+
+# Données téléchargées (trop lourdes pour GitHub)
+data/
