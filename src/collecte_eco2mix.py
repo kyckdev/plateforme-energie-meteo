@@ -28,6 +28,16 @@ def recuperer_journee(region: str, jour: str, lendemain: str) -> list[dict]:
     reponse = requests.get(URL, params=params, timeout=30)
     reponse.raise_for_status()
     return reponse.json()["results"]
+def lister_regions() -> list[str]:
+    """Demande à l'API la liste des régions présentes dans le dataset."""
+    params = {
+        "select": "libelle_region",
+        "group_by": "libelle_region",
+        "limit": 100,
+    }
+    reponse = requests.get(URL, params=params, timeout=30)
+    reponse.raise_for_status()
+    return [ligne["libelle_region"] for ligne in reponse.json()["results"]]
 
 
 def connexion() -> psycopg.Connection:
@@ -66,7 +76,14 @@ def enregistrer(region: str, lignes: list[dict]) -> int:
 
 
 if __name__ == "__main__":
-    lignes = recuperer_journee("Bretagne", "2026-12-22", "2026-12-23")
-    print(f"Nombre de lignes reçues : {len(lignes)}")
-    nombre = enregistrer("Bretagne", lignes)
-    print(f"Nombre de lignes enregistrées : {nombre}")
+    regions = lister_regions()
+    print(f"{len(regions)} régions trouvées : {regions}")
+
+    total = 0
+    for region in regions:
+        lignes = recuperer_journee(region, "2026-12-22", "2026-12-23")
+        nombre = enregistrer(region, lignes)
+        print(f"{region} : {nombre} lignes")
+        total += nombre
+
+    print(f"Total enregistré : {total}")
