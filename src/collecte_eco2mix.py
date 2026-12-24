@@ -1,7 +1,7 @@
 """Collecte une journée de données éCO2mix pour une région et l'enregistre dans PostgreSQL."""
 
 import os
-
+import time
 import psycopg
 import requests
 from dotenv import load_dotenv
@@ -11,6 +11,28 @@ load_dotenv()
 
 # Adresse de l'API : le dataset éCO2mix régional en temps réel
 URL = "https://odre.opendatasoft.com/api/explore/v2.1/catalog/datasets/eco2mix-regional-tr/records"
+# Codes de réponse qui signalent un problème passager du serveur
+ERREURS_TEMPORAIRES = {429, 500, 502, 503, 504}
+
+
+def appeler_api(params: dict, tentatives: int = 3) -> list[dict]:
+    """Appelle l'API et réessaie en cas d'erreur temporaire, en attendant de plus en plus longtemps."""
+    for tentative in range(1, tentatives + 1):
+        try:
+            reponse = requests.get(URL, params=params, timeout=30)
+        except (requests.ConnectionError, requests.Timeout) as erreur:
+            probleme = f"connexion impossible ({type(erreur).__name__})"
+        else:
+            if reponse.status_code not in ERREURS_TEMPORAIRES:
+                reponse.raise_for_status()
+                return reponse.json()["results"]
+            probleme = f"erreur temporaire {reponse.status_code}"
+
+        if tentative == tentatives:
+            raise RuntimeError(f"Échec après {tentatives} tentatives : {probleme}")
+        attente = 2**tentative
+        print(f"Tentative {tentative} échouée : {probleme}. Nouvel essai dans {attente} s.")
+        time.sleep(attente)
 
 
 def recuperer_journee(region: str, jour: str, lendemain: str) -> list[dict]:
@@ -25,9 +47,7 @@ def recuperer_journee(region: str, jour: str, lendemain: str) -> list[dict]:
         "order_by": "date_heure",
         "limit": 100,
     }
-    reponse = requests.get(URL, params=params, timeout=30)
-    reponse.raise_for_status()
-    return reponse.json()["results"]
+    return appeler_api(params)
 def lister_regions() -> list[str]:
     """Demande à l'API la liste des régions présentes dans le dataset."""
     params = {
@@ -35,10 +55,8 @@ def lister_regions() -> list[str]:
         "group_by": "libelle_region",
         "limit": 100,
     }
-    reponse = requests.get(URL, params=params, timeout=30)
-    reponse.raise_for_status()
-    return [ligne["libelle_region"] for ligne in reponse.json()["results"]]
-
+    lignes = appeler_api(params)
+    return [ligne["libelle_region"] for ligne in lignes]
 
 def connexion() -> psycopg.Connection:
     """Ouvre une connexion à la base PostgreSQL du projet."""
