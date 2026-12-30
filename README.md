@@ -64,8 +64,8 @@ flowchart TD
 
 ## Avancement
 
-- [ ] Collecte d'une journée pour une région
-- [ ] Collecte des 12 régions, sans doublon
+- [x] Collecte d'une journée pour une région
+- [x] Collecte des 12 régions, sans doublon
 - [ ] Ajout de la météo et de la couche brute
 - [ ] Modèle en étoile dans PostgreSQL
 - [ ] Transformations et tests avec dbt
