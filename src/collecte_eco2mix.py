@@ -1,6 +1,6 @@
 """Collecte une journée de données éCO2mix pour les 12 régions et l'enregistre dans PostgreSQL."""
 
-from commun import appeler_api, connexion
+from commun import appeler_api, connexion, sauvegarder_brut
 
 # Adresse de l'API : le dataset éCO2mix régional en temps réel
 URL = "https://odre.opendatasoft.com/api/explore/v2.1/catalog/datasets/eco2mix-regional-tr/records"
@@ -18,7 +18,9 @@ def recuperer_journee(region: str, jour: str, lendemain: str) -> list[dict]:
         "order_by": "date_heure",
         "limit": 100,
     }
-    return appeler_api(URL, params)["results"]
+    reponse = appeler_api(URL, params)
+    sauvegarder_brut("eco2mix", jour, region, reponse)
+    return reponse["results"]
 
 
 def lister_regions() -> list[str]:

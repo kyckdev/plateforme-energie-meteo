@@ -1,6 +1,6 @@
 """Collecte la météo horaire des 12 régions depuis Open-Meteo et l'enregistre dans PostgreSQL."""
 
-from commun import appeler_api, connexion
+from commun import appeler_api, connexion, sauvegarder_brut
 
 URL_METEO = "https://archive-api.open-meteo.com/v1/archive"
 
@@ -32,7 +32,9 @@ def recuperer_meteo(region: str, jour: str) -> list[dict]:
         "hourly": "temperature_2m,wind_speed_10m,shortwave_radiation",
         "timezone": "UTC",
     }
-    horaire = appeler_api(URL_METEO, params)["hourly"]
+    reponse = appeler_api(URL_METEO, params)
+    sauvegarder_brut("meteo", jour, region, reponse)
+    horaire = reponse["hourly"]
 
     # Transforme les colonnes (une liste par mesure) en lignes (un dictionnaire par heure)
     return [

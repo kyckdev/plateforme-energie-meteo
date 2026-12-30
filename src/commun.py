@@ -2,6 +2,8 @@
 
 import os
 import time
+import json
+from pathlib import Path
 
 import psycopg
 import requests
@@ -43,3 +45,14 @@ def connexion() -> psycopg.Connection:
         user=os.environ["POSTGRES_USER"],
         password=os.environ["POSTGRES_PASSWORD"],
     )
+# Dossier où l'on garde une copie exacte de chaque réponse d'API
+DOSSIER_BRUT = Path("data/raw")
+
+
+def sauvegarder_brut(source: str, jour: str, nom: str, contenu: dict) -> Path:
+    """Enregistre la réponse d'une API telle quelle, dans data/raw/<source>/<jour>/<nom>.json."""
+    dossier = DOSSIER_BRUT / source / jour
+    dossier.mkdir(parents=True, exist_ok=True)
+    chemin = dossier / f"{nom}.json"
+    chemin.write_text(json.dumps(contenu, ensure_ascii=False, indent=2), encoding="utf-8")
+    return chemin
