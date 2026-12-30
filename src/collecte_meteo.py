@@ -1,6 +1,6 @@
-"""Collecte la météo horaire d'une région depuis l'API historique d'Open-Meteo."""
+"""Collecte la météo horaire des 12 régions depuis Open-Meteo et l'enregistre dans PostgreSQL."""
 
-import requests
+from commun import appeler_api, connexion
 
 URL_METEO = "https://archive-api.open-meteo.com/v1/archive"
 
@@ -32,17 +32,16 @@ def recuperer_meteo(region: str, jour: str) -> list[dict]:
         "hourly": "temperature_2m,wind_speed_10m,shortwave_radiation",
         "timezone": "UTC",
     }
-    reponse = requests.get(URL_METEO, params=params, timeout=30)
-    reponse.raise_for_status()
-    horaire = reponse.json()["hourly"]
+    horaire = appeler_api(URL_METEO, params)["hourly"]
 
     # Transforme les colonnes (une liste par mesure) en lignes (un dictionnaire par heure)
     return [
         {
+            "region": region,
             "date_heure": f"{heure}+00:00",
-            "temperature": temperature,
-            "vent": vent,
-            "rayonnement": rayonnement,
+            "temperature_c": temperature,
+            "vent_kmh": vent,
+            "rayonnement_wm2": rayonnement,
         }
         for heure, temperature, vent, rayonnement in zip(
             horaire["time"],
@@ -53,8 +52,31 @@ def recuperer_meteo(region: str, jour: str) -> list[dict]:
     ]
 
 
+def enregistrer(lignes: list[dict]) -> int:
+    """Insère ou met à jour la météo dans meteo_horaire et renvoie le nombre de lignes envoyées."""
+    requete = """
+        INSERT INTO meteo_horaire
+            (region, date_heure, temperature_c, vent_kmh, rayonnement_wm2)
+        VALUES
+            (%(region)s, %(date_heure)s, %(temperature_c)s, %(vent_kmh)s, %(rayonnement_wm2)s)
+        ON CONFLICT (region, date_heure) DO UPDATE SET
+            temperature_c   = EXCLUDED.temperature_c,
+            vent_kmh        = EXCLUDED.vent_kmh,
+            rayonnement_wm2 = EXCLUDED.rayonnement_wm2,
+            collecte_le     = now()
+    """
+    with connexion() as conn:
+        with conn.cursor() as cur:
+            cur.executemany(requete, lignes)
+    return len(lignes)
+
+
 if __name__ == "__main__":
-    lignes = recuperer_meteo("Bretagne", "2026-12-15")
-    print(f"Nombre de lignes : {len(lignes)}")
-    for ligne in lignes[:3]:
-        print(ligne)
+    total = 0
+    for region in VILLES:
+        lignes = recuperer_meteo(region, "2026-12-22")
+        nombre = enregistrer(lignes)
+        print(f"{region} ({VILLES[region][0]}) : {nombre} lignes")
+        total += nombre
+
+    print(f"Total enregistré : {total}")
