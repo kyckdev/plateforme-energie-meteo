@@ -83,6 +83,11 @@ Les instructions d'installation seront ajoutées à la fin de la première étap
 
 Les réponses aux quatre questions seront ajoutées ici, avec les chiffres mesurés et des captures du tableau de bord.
 
+## Limites connues
+
+- **Météo** : la météo d'une région est celle de sa capitale, prise comme point représentatif.
+- **Changements d'heure** : l'historique consolidé de RTE compte 48 demi-heures pour chaque jour du calendrier français, y compris les jours de 23 h et de 25 h. En 2025, cela crée 2 doublons le 30 mars (écrasés au chargement) et 2 demi-heures absentes le 26 octobre, pour chaque région. Ces trous ne sont pas comblés artificiellement.
+
 ## Licences des données
 
 - Données éCO2mix : RTE, via Open Data Réseaux Énergies, Licence Ouverte 2.0.
